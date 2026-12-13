@@ -1,6 +1,7 @@
-import {describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import request from 'supertest';
-import { buildApp, AppConfig } from '../src/app.js';
+import { buildApp } from '../src/app.js';
+import { AppConfig } from '../src/config.js';
 
 // describe('GET /hello', () => {
 //     it('retorna 200 com "Hello, World!" em text/html', async () => {
@@ -18,35 +19,76 @@ import { buildApp, AppConfig } from '../src/app.js';
 //         await request(app).get('/rota-nao-existente').expect(404);
 //     });
 // });
-const token: string = 'meu-token-secreto';
-const tokenErrado: string = 'meu-token-secreto-errado';
-const challengeFicticio: string = '1234567890';
 
-describe ('GET /webhook', () => {
-    const app = buildApp({ webhookToken: token });
+const config: AppConfig = {
+    env: 'test',
+    // a porta não importa, o supertest escolhe a dele
+    port: 0,
+    verifyToken: 'meu-token-secreto',
+};
+const app = buildApp(config);
+const challenge: string = '1234567890';
 
-    it('retorna 200 quando o token está correto e ecoa o hub.challenge', async () => {
-        const res = await request(app)
-            .get('/webhook')
-            .query({
+const verify = (query: Record<string, string>) => request(app).get('/webhook').query(query);
+
+
+describe('GET /webhook', () => {
+    it('token certo: 200 e ecoa o challenge como texto puro', async () => {
+        const res = await verify({
             'hub.mode': 'subscribe',
-            'hub.verify_token': token,
-            'hub.challenge': challengeFicticio,
+            'hub.verify_token': config.verifyToken,
+            'hub.challenge': challenge,
         });
 
         expect(res.status).toBe(200);
-        expect(res.text).toBe(challengeFicticio);
+        expect(res.text).toBe(challenge);
+        expect(res.headers['content-type']).toMatch(/text\/plain/);
     });
 
-    it('retorna 403 se o verify_token estiver incorreto', async () => {
-        const res = await request(app)
-        .get('/webhook')
-        .query({
+    it('token errado: 403', async () => {
+        const res = await verify({
             'hub.mode': 'subscribe',
-            'hub.verify_token': tokenErrado,
-            'hub.challenge': challengeFicticio,
+            'hub.verify_token': 'token-errado',
+            'hub.challenge': challenge,
         });
-        
+
         expect(res.status).toBe(403);
     });
+
+    it('hub.mode diferente de subscribe retorna: 403 ', async () => {
+        const res = await verify({
+            'hub.mode': 'unsubscribe',
+            'hub.verify_token': config.verifyToken,
+            'hub.challenge': challenge,
+        });
+
+        expect(res.status).toBe(403);
+    });
+
+    it('token errado e sem challenge: 403 (autenticação vem antes de validação)', async () => {
+        const res = await verify({
+            'hub.mode': 'subscribe',
+            'hub.verify_token': 'token-errado',
+        });
+        expect(res.status).toBe(403);
+
+    });
+
+    it('token certo e sem challenge: 400 (challenge é obrigatório)', async () => {
+        const res = await verify({
+            'hub.mode': 'subscribe',
+            'hub.verify_token': config.verifyToken,
+        });
+        expect(res.status).toBe(400);
+    });
+
+    it('challenge repetido na URL (vira array): 400', async () => {
+        // URL montada à mão: é a forma de garantir que a chave chega repetida
+        const res = await request(app).get(
+        `/webhook?hub.mode=subscribe&hub.verify_token=${config.verifyToken}&hub.challenge=a&hub.challenge=b`,
+        );
+
+    expect(res.status).toBe(400);
+  });
+
 });
