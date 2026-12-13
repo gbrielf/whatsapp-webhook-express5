@@ -1,0 +1,47 @@
+{
+  "name": "whatsapp-webhook-express5",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "dev": "tsx watch --env-file=.env src/server.ts",
+    "send:hello": "tsx --env-file=.env scripts/send-hello-world.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/gbrielf/whatsapp-webhook-express5.git"
+  },
+  "keywords": [
+    "webhook",
+    "express5",
+    "API REST",
+    "Meta Whatsapp API"
+  ],
+  "author": "Gabriel Henrique Furtado Barbosa",
+  "license": "ISC",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/gbrielf/whatsapp-webhook-express5/issues"
+  },
+  "homepage": "https://github.com/gbrielf/whatsapp-webhook-express5#readme",
+  "dependencies": {
+    "express": "^5.3.0",
+    "pino": "^10.4.0",
+    "pino-http": "^11.0.0"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.12",
+    "@types/supertest": "^7.2.1",
+    "pino-pretty": "^13.2.0",
+    "supertest": "^7.3.2",
+    "tsx": "^4.23.16",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true
+  }
+}
