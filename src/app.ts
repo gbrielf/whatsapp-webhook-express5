@@ -12,19 +12,27 @@
 
 import express, { Express, Request, Response } from 'express';
 
-const app: Express = express();
+export interface AppConfig {
+    webhookToken: string;
+    port?: number;
+}
 
-app.get('/webhook', (_req: Request, res: Response) => {
-  const mode = _req.query['hub.mode'];
-  const token = _req.query['hub.verify_token'];
-  const challenge = _req.query['hub.challenge'];
+export function buildApp(config: AppConfig): Express {
+    const app: Express = express();
 
-  if (mode === 'subscribe' && token === process.env.GET_WEBHOOK_TOKEN){
-    res.status(200).send(challenge);
-    return;
-  }
+    app.get('/webhook', (_req: Request, res: Response) => {
+      const mode = _req.query['hub.mode'];
+      const token = _req.query['hub.verify_token'];
+      const challenge = _req.query['hub.challenge'];
+    
+      if (mode === 'subscribe' && token === config.webhookToken){
+        res.status(200).send(challenge);
+        return;
+      }
+    
+      res.sendStatus(403);
+    });
+    
+    return app;
+}
 
-  res.sendStatus(403);
-});
-
-export default app;
